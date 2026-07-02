@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const helmet = require('helmet');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const path = require('path');
@@ -8,11 +9,15 @@ const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const projectRoutes = require('./routes/projectRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
+const { globalErrorHandler } = require('./utils/catchAsync');
 
 const app = express();
 
 // Connect to Database
 connectDB();
+
+// Security Headers
+app.use(helmet());
 
 // CORS Configuration
 const allowedOrigins = [
@@ -72,14 +77,8 @@ app.use((req, res, next) => {
   res.status(404).json({ success: false, message: 'Resource not found' });
 });
 
-// Global Error Handler
-app.use((err, req, res, next) => {
-  console.error('Unhandled Server Error:', err);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || 'Internal Server Error',
-  });
-});
+// Global Error Handler (handles ZodError + generic errors)
+app.use(globalErrorHandler);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

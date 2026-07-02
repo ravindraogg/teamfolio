@@ -1,25 +1,43 @@
 'use client';
 
 import React, { useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import CircularProgress from '@mui/material/CircularProgress';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Card from '@mui/material/Card';
 import { useTheme } from '@mui/material/styles';
 import { useAuth } from '../../context/AuthContext';
+import { apiFetch, setAccessToken } from '../../utils/api';
 
 function CallbackHandler() {
-  const searchParams = useSearchParams();
-  const { githubLogin } = useAuth();
+  const { setUser } = useAuth();
+  const router = useRouter();
   const theme = useTheme();
 
   useEffect(() => {
-    const token = searchParams.get('token');
-    if (token) {
-      githubLogin(token);
+    async function completeLogin() {
+      try {
+        const res = await apiFetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'include',
+        });
+        const data = await res.json();
+        if (data.success && data.accessToken && data.user) {
+          setAccessToken(data.accessToken);
+          setUser(data.user);
+          localStorage.setItem('user', JSON.stringify(data.user));
+          router.push('/dashboard');
+        } else {
+          router.push('/login?error=SessionError');
+        }
+      } catch (err) {
+        console.error('OAuth callback refresh failed:', err);
+        router.push('/login?error=ServerError');
+      }
     }
-  }, [searchParams, githubLogin]);
+    completeLogin();
+  }, [router, setUser]);
 
   return (
     <Card

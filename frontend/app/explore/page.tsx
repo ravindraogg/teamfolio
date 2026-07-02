@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
@@ -22,6 +22,7 @@ import { Search as SearchIcon, WorkspacePremium as WorkspacePremiumIcon } from '
 import { useTheme } from '@mui/material/styles';
 import Navbar from '../../components/Navbar';
 import { apiFetch } from '../../utils/api';
+import { PROJECT_PLACEHOLDER } from '../../utils/fallbackAssets';
 
 interface Project {
   _id: string;
@@ -57,7 +58,7 @@ export default function ExplorePage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     setLoading(true);
     try {
       let queryParams = `?page=${page}&limit=6`;
@@ -76,18 +77,17 @@ export default function ExplorePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, search, achievement, selectedTags]);
 
   // Fetch when filters or page change
   useEffect(() => {
     fetchProjects();
-  }, [page, achievement, selectedTags]);
+  }, [fetchProjects]);
 
   // Debounced search trigger
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       setPage(1); // Reset page on new search
-      fetchProjects();
     }, 500);
 
     return () => clearTimeout(delayDebounceFn);
@@ -260,7 +260,7 @@ export default function ExplorePage() {
                         height="200"
                         image={
                           proj.teamPhotoUrl ||
-                          'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=600&q=80'
+                          PROJECT_PLACEHOLDER
                         }
                         alt={proj.teamName}
                         sx={{

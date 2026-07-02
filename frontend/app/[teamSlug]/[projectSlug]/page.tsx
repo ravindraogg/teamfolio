@@ -7,6 +7,7 @@ import Button from '@mui/material/Button';
 import Link from 'next/link';
 import Navbar from '../../../components/Navbar';
 import ProjectShowcaseClient from './ProjectShowcaseClient';
+import { OG_FALLBACK_IMAGE } from '../../../utils/fallbackAssets';
 
 interface Props {
   params: Promise<{ teamSlug: string; projectSlug: string }>;
@@ -43,16 +44,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://teamfolio.app';
+
   return {
     title: `${project.projectName} | ${project.teamName} Showcase`,
     description: project.tagline,
+    alternates: {
+      canonical: `${siteUrl}/${teamSlug}/${projectSlug}`,
+    },
     openGraph: {
       title: `${project.projectName} by ${project.teamName} - ${project.hackathonName} ${project.achievement}`,
       description: project.tagline,
       type: 'website',
       images: [
         {
-          url: project.teamPhotoUrl || 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=600&q=80',
+          url: project.teamPhotoUrl || OG_FALLBACK_IMAGE,
           width: 800,
           height: 600,
           alt: project.teamName,
@@ -63,7 +69,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: 'summary_large_image',
       title: `${project.projectName} by ${project.teamName} | Hackathon Win`,
       description: project.tagline,
-      images: [project.teamPhotoUrl || 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=600&q=80'],
+      images: [project.teamPhotoUrl || OG_FALLBACK_IMAGE],
     },
   };
 }

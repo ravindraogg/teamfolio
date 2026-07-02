@@ -19,9 +19,9 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
   signup: (name: string, email: string, password: string) => Promise<{ success: boolean; message?: string }>;
   logout: () => Promise<void>;
-  githubLogin: (token: string) => void;
   updateTeamSlug: (slug: string) => void;
   updateUser: (updatedUser: User) => void;
+  setUser: (user: User | null) => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -116,26 +116,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const githubLogin = (token: string) => {
-    setAccessToken(token);
-    // Fetch profile of the logged-in user using the token
-    setLoading(true);
-    apiFetch('/api/auth/refresh', {
-      method: 'POST',
-      credentials: 'include',
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.user) {
-          setUser(data.user);
-          localStorage.setItem('user', JSON.stringify(data.user));
-          router.push('/dashboard');
-        }
-      })
-      .catch((err) => console.error('GitHub token exchange sync failed:', err))
-      .finally(() => setLoading(false));
-  };
-
   const logout = async () => {
     try {
       await apiFetch('/api/auth/logout', {
@@ -167,7 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout, githubLogin, updateTeamSlug, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, logout, updateTeamSlug, updateUser, setUser }}>
       {children}
     </AuthContext.Provider>
   );

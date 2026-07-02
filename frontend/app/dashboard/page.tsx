@@ -34,6 +34,7 @@ import { useTheme } from '@mui/material/styles';
 import Navbar from '../../components/Navbar';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../utils/api';
+import { PROJECT_PLACEHOLDER } from '../../utils/fallbackAssets';
 
 interface Project {
   _id: string;
@@ -307,7 +308,7 @@ export default function DashboardPage() {
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      backgroundImage: `url(${proj.teamPhotoUrl || (proj.screenshotUrls && proj.screenshotUrls.length > 0 ? proj.screenshotUrls[0] : 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&auto=format&fit=crop&q=80')})`,
+                      backgroundImage: `url(${proj.teamPhotoUrl || (proj.screenshotUrls && proj.screenshotUrls.length > 0 ? proj.screenshotUrls[0] : PROJECT_PLACEHOLDER)})`,
                       backgroundSize: 'cover',
                       backgroundPosition: 'center',
                       zIndex: 0,

@@ -14,6 +14,11 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+const updateProfileSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters').optional(),
+  avatarUrl: z.string().url('Invalid avatar URL').optional().or(z.literal('')),
+});
+
 // Token generation helpers
 const generateAccessToken = (userId) => {
   return jwt.sign({ id: userId }, process.env.JWT_ACCESS_SECRET, {
@@ -288,8 +293,9 @@ const githubAuthCallback = async (req, res) => {
 
     setRefreshTokenCookie(res, refreshToken);
 
-    // Redirect to frontend OAuth callback page that saves the token
-    return res.redirect(`${frontendUrl}/oauth-callback?token=${accessToken}`);
+    // Redirect to frontend OAuth callback page — token is NOT passed in URL
+    // The frontend will call /api/auth/refresh using the httpOnly refresh cookie set above
+    return res.redirect(`${frontendUrl}/oauth-callback`);
   } catch (error) {
     console.error('GitHub OAuth error:', error);
     return res.redirect(`${frontendUrl}/login?error=ServerError`);
@@ -298,24 +304,12 @@ const githubAuthCallback = async (req, res) => {
 
 const checkTeamSlug = async (req, res) => {
   try {
-    const { slug } = req.params;
+    const { validateSlug } = require('../utils/validation');
     const normalizedSlug = slug.trim().toLowerCase();
 
-    // Validation regex: only alphanumeric, _ and -
-    const slugRegex = /^[a-zA-Z0-9_-]+$/;
-    if (!slugRegex.test(normalizedSlug)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Team name can only contain alphanumeric characters, underscores (_), and hyphens (-)'
-      });
-    }
-
-    const reservedKeywords = ['explore', 'dashboard', 'login', 'signup', 'api', 'profile', 'oauth-callback', 'admin', 'settings', 'static', 'assets', 'public', 'team'];
-    if (reservedKeywords.includes(normalizedSlug)) {
-      return res.status(400).json({
-        success: false,
-        message: 'This team name is reserved and cannot be claimed'
-      });
+    const validation = validateSlug(normalizedSlug);
+    if (!validation.valid) {
+      return res.status(400).json({ success: false, message: validation.message });
     }
 
     const existingUser = await User.findOne({ teamSlug: normalizedSlug });
@@ -337,30 +331,25 @@ const claimTeamSlug = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Team name is required' });
     }
 
+    // Subscription: free users can only have 1 team
+    const userDoc = await User.findById(req.user._id);
+    if (!userDoc) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    if ((userDoc.plan === 'free' || !userDoc.plan) && userDoc.teamSlug) {
+      return res.status(403).json({
+        success: false,
+        code: 'TEAM_LIMIT_REACHED',
+        message: 'Free plan allows 1 team. Upgrade to create more.',
+      });
+    }
+
+    const { validateSlug } = require('../utils/validation');
     const normalizedSlug = teamSlug.trim().toLowerCase();
 
-    // Validation regex: only alphanumeric, _ and -
-    const slugRegex = /^[a-zA-Z0-9_-]+$/;
-    if (!slugRegex.test(normalizedSlug)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Team name can only contain alphanumeric characters, underscores (_), and hyphens (-)'
-      });
-    }
-
-    if (normalizedSlug.length < 3 || normalizedSlug.length > 30) {
-      return res.status(400).json({
-        success: false,
-        message: 'Team name must be between 3 and 30 characters'
-      });
-    }
-
-    const reservedKeywords = ['explore', 'dashboard', 'login', 'signup', 'api', 'profile', 'oauth-callback', 'admin', 'settings', 'static', 'assets', 'public', 'team'];
-    if (reservedKeywords.includes(normalizedSlug)) {
-      return res.status(400).json({
-        success: false,
-        message: 'This team name is reserved and cannot be claimed'
-      });
+    const validation = validateSlug(normalizedSlug);
+    if (!validation.valid) {
+      return res.status(400).json({ success: false, message: validation.message });
     }
 
     // Check if taken by someone else
@@ -377,19 +366,40 @@ const claimTeamSlug = async (req, res) => {
     const Project = require('../models/Project');
     const { generateAndStoreQRCode } = require('./projectController');
 
-    // Sync all existing projects with the new teamSlug
+    // Sync all existing projects with the new teamSlug (bulk update + parallel QR)
     const projects = await Project.find({ owner: user._id });
-    for (const project of projects) {
+    
+    // Update slugs in bulk
+    const bulkOps = projects.map((project) => {
       const projectSlug = project.projectSlug || project.slug || 'project';
-      project.projectSlug = projectSlug;
-      project.slug = `${normalizedSlug}-${projectSlug}`;
-      try {
-        project.qrCodeUrl = await generateAndStoreQRCode(normalizedSlug, projectSlug);
-      } catch (err) {
-        console.error(`Failed to update QR code for project ${project._id}:`, err);
-      }
-      await project.save();
+      return {
+        updateOne: {
+          filter: { _id: project._id },
+          update: {
+            $set: {
+              projectSlug,
+              slug: `${normalizedSlug}-${projectSlug}`,
+            },
+          },
+        },
+      };
+    });
+    if (bulkOps.length > 0) {
+      await Project.bulkWrite(bulkOps);
     }
+
+    // Generate QR codes in parallel
+    await Promise.allSettled(
+      projects.map(async (project) => {
+        const projectSlug = project.projectSlug || project.slug || 'project';
+        try {
+          const qrCodeUrl = await generateAndStoreQRCode(normalizedSlug, projectSlug);
+          await Project.findByIdAndUpdate(project._id, { qrCodeUrl });
+        } catch (err) {
+          console.error(`Failed to update QR code for project ${project._id}:`, err);
+        }
+      })
+    );
 
     return res.json({
       success: true,
@@ -416,7 +426,8 @@ const claimTeamSlug = async (req, res) => {
 // @access  Private
 const updateProfile = async (req, res) => {
   try {
-    const { name, avatarUrl } = req.body;
+    const validatedData = updateProfileSchema.parse(req.body);
+    const { name, avatarUrl } = validatedData;
     const user = await User.findById(req.user.id);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
@@ -440,6 +451,10 @@ const updateProfile = async (req, res) => {
       }
     });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      const errorMsg = error.errors.map((e) => e.message).join(', ');
+      return res.status(400).json({ success: false, message: errorMsg });
+    }
     console.error('Update profile error:', error);
     return res.status(500).json({ success: false, message: 'Server error updating profile' });
   }

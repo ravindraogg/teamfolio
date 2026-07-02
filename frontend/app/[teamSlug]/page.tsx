@@ -34,8 +34,9 @@ import {
 import Navbar from '../../components/Navbar';
 import { apiFetch } from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
+import { PROJECT_PLACEHOLDER } from '../../utils/fallbackAssets';
 import StackIcon from 'tech-stack-icons';
-import { getIconName, SUPPORTED_ICONS } from './[projectSlug]/ProjectShowcaseClient';
+import { getIconName, SUPPORTED_ICONS } from '../../utils/techIcons';
 
 interface Member {
   name: string;
@@ -652,7 +653,7 @@ export default function TeamProjectsPage() {
                           className="thumb-img"
                           image={
                             proj.teamPhotoUrl ||
-                            'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=600&q=80'
+                            PROJECT_PLACEHOLDER
                           }
                           alt={proj.projectName}
                           sx={{

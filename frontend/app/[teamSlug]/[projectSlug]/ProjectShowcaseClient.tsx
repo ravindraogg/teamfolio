@@ -16,6 +16,7 @@ import Paper from '@mui/material/Paper';
 import { useTheme } from '@mui/material/styles';
 import ReactMarkdown from 'react-markdown';
 import StackIcon from 'tech-stack-icons';
+import { SUPPORTED_ICONS, getIconName } from '../../../utils/techIcons';
 
 interface SafeIconBoundaryProps {
   children: ReactNode;
@@ -48,41 +49,7 @@ class SafeIconBoundary extends Component<SafeIconBoundaryProps, SafeIconBoundary
   }
 }
 
-export const SUPPORTED_ICONS = new Set([
-  "11ty", "adobe", "adobefirefly", "adobeicon", "adobeillustrator", "ae", "affinity", "affinitydesigner", "affinityphoto", "affinitypublisher", "ai21labsai", "ai2ai", "ai360", "aihubmix", "aimass", "aionlabs", "airtable", "aistudio", "alacritty", "algolia", "algorand", "alibabacloud", "alpinejs", "amp", "amplitude", "amznwebserv", "analytics", "android", "angular", "angular17", "animaapp", "antd", "antgroup", "anthropic", "antigravity", "anyscale", "apache", "appwrite", "arc", "arceeai", "asana", "assemblyai", "astro", "atlassian", "atom", "augment", "auth0", "automatic", "avajs", "aws", "axiom", "axm", "axure", "aya", "azure", "azureai", "baaiai", "babel", "backbonejs", "baichuan", "baidu", "baiducloud", "baseui", "bash", "bedrock", "bilibiliai", "bing", "biomejs", "bitbucket", "bitnami", "blitz", "blueprintjs", "bolt", "bootstrap4", "bootstrap5", "brave", "brunch", "builder", "buildship", "bulmaui", "bunjs", "bytedance", "c#", "c++", "cakephp", "canva", "cassandradb", "centml", "cerebras", "chakraui", "chatglm", "chrome", "chromium", "circleci", "civitai", "claude", "clerk", "clickhouse", "clickup", "cline", "clojure", "cloudflare", "cloudinary", "codefresh", "codegeex", "codeigniter", "coderabbit", "cogvideo", "cogview", "colab", "comfyui", "commanda", "commandai", "convex", "copilotgithub", "copilotms", "coqui", "crewai", "crusoe", "crystal", "csharp", "css3", "cursor", "cypress", "dalle", "dart", "datadog", "dbrx", "deepcogitoai", "deepinfra", "deepmind", "deepseek", "deno", "digitalocean", "django", "dlang", "doc2x", "docker", "docsearch", "docusaurus", "dojo", "doubao", "dovetail", "dphnAIai", "drizzle", "ec2", "edge", "elastic", "electron", "elementui", "elevenlabsai", "elixir", "ember", "erlang", "esbuild", "eslint", "essentialaiai", "exa", "expo", "expressjs", "fabricjs", "fastgpt", "faunadb", "featherless", "figma", "firebase", "firefly", "firefox", "fireworks", "fishaudioai", "flask", "flutter", "flutterflow", "fluxai", "flyio", "framer", "gatsby", "gcloud", "gemini", "gemma", "git", "github", "gitlab", "glmvai", "go", "google", "gradio", "grafana", "grafbase", "graphite", "graphql", "greptile", "gridsome", "grok", "groq", "gruntjs", "gsap", "gsap2", "gulp", "hailuo", "haskell", "headlessui", "heroku", "hexo", "hhvm", "higress", "homebrew", "hono", "hotjar", "html5", "huggingface", "hugo", "hunyuan", "hyper", "hyper2", "hyperbolic", "i18next", "id", "ie", "iflytekcloud", "inceptionai", "infermatic", "infinigence", "inflectionai", "inkspace", "insomnia", "internlm", "invision", "ionic", "jamstack", "java", "jest", "jimeng", "jina", "jira", "jquery", "js", "jslint", "json", "kibana", "kimi", "kling", "kluster", "kolorsai", "kotlin", "kubernetes", "kwaikatai", "kwaipilotai", "langchain", "langfuse", "langgraph", "langsmith", "laravel", "leptonai", "less", "lightroom", "linear", "linux", "liquidaiai", "lit", "liveblocks", "livekit", "llamaindex", "llava", "logrocket", "lokalise", "longcatai", "lovable", "lua", "luma", "lunacy", "magicai", "make", "mariadb", "marionette", "markdown", "materialui", "meta", "metaai", "microsoft", "minimax", "miro", "mistral", "mobx", "mochajs", "modelscope", "modx", "moleculer", "mongock", "mongodb", "mongoose", "monica", "monogame", "moodle", "morphai", "motion", "mozilla", "msdos", "myshell", "mysql", "n8n", "nano", "nasm", "nats", "neo4j", "neon", "neovim", "nestjs", "net", "netbeans", "netbox", "netcore", "netlify", "netlify2", "networkx", "newrelic", "nextjs", "nextjs2", "nginx", "ngrok", "ngrx", "nhibernate", "nim", "nimble", "nitro", "nixos", "nodejs", "nodejs2", "nodemon", "nodered", "nodewebkit", "nomad", "norg", "notion", "nova", "novamodelai", "novelwriter", "novita", "nplcloud", "npm", "npm2", "npss", "nuget", "numpy", "nuxtjs", "nvidia", "oauth", "ocaml", "ohmyzsh", "okta", "ollama", "onedrive", "openai", "openal", "openapi", "openchat", "opencl", "opencode", "opencv", "opengl", "openstack", "opensuse", "opentelemetry", "opera", "opnsense", "oracle", "ory", "p5js", "packer", "palmai", "pandacss", "pandas", "passport", "payload", "perl", "perplexity", "pfsense", "phalcon", "phidata", "phindai", "phoenix", "photonengine", "photoshop", "php", "phpstorm", "pinia", "pixijs", "pixverse", "playwright", "plotly", "pm2", "pnpm", "podman", "poe", "poetry", "polygon", "portainer", "positron", "postcss", "postgresql", "posthog", "postman", "powershell", "ppio", "preact", "premierepro", "prestashop", "presto", "prettier", "primeng", "prisma", "processing", "processwire", "prolog", "prometheus", "protractor", "proxmox", "ps", "pugjs", "pulsar", "pulumi", "puppeteer", "purescript", "putty", "pwa", "pycharm", "pydanticai", "pypi", "pytest", "python", "pytorch", "pytorch3d", "qingyan", "qiniu", "qodana", "qt", "qtest", "quarkus", "quasar", "qwen", "qwik", "r", "rabbitmq", "racket", "radixui", "radstudio", "rails", "railway", "rancher", "raspberrypi", "ravendb", "reach", "react", "reactbootstrap", "reactnative", "reactnavigation", "reactquery", "reactrouter", "readthedocs", "realm", "rect", "redhat", "redis", "redux", "reduxsaga", "redwoodjs", "reflex", "relaceai", "remix", "render", "renpy", "replit", "resend", "rexx", "rider", "rocksdb", "rockylinux", "rollup", "roocode", "ros", "rovoai", "rspec", "rsshub", "rstudio", "ruby", "rubymine", "rust", "rwkv", "rxjs", "safari", "salesforce", "sambanova", "sanity", "sass", "scala", "scaleway", "scalingo", "scikitlearn", "sdl", "seaborn", "search1api", "segment", "selenium", "sema", "semanticui", "sensenova", "sentry", "sequelize", "serverless", "sfml", "shadcnui", "shopware", "shotgrid", "siliconcloud", "sketch", "sketch2", "skyworkai", "slack", "snowflake", "snyk", "socketio", "solidity", "solidjs", "sonarqube", "soraai", "sourceengine", "sourcetree", "spack", "spark", "spicedb", "spring", "spss", "spyder", "sqlalchemy", "sqldeveloper", "sqlite", "ssh", "stability", "stackblitz", "stackoverflow", "starship", "statecloud", "stenciljs", "stepfun", "stimulus", "storyblok", "storybook", "strada", "stream", "streamlit", "stripe", "styledcomponents", "stylelint", "stylus", "sublime", "subversion", "sulu", "supabase", "surrealdb", "sveltejs", "svgo", "swagger", "swift", "swiper", "symfony", "tRPC", "tailwindcss", "talos", "tanstack", "tanstack2", "targon", "tauri", "teamcity", "techstackicons", "teleport", "tencent", "tencentcloud", "tensorflow", "tenzir", "terraform", "terramate", "testrail", "tex", "thealgorithms", "threedsmax", "threejs", "thymeleaf", "tiangong", "tigerbeetle", "tii", "tinyhttp", "titaniumsdk", "tmux", "together", "tomcat", "tortoisegit", "towergit", "traefikmesh", "traefikproxy", "travis", "trello", "tripo", "turbo", "turborepo", "twilio", "twitter", "typeorm", "typescript", "typo3", "ubuntu", "udio", "unifiedmodelinglanguage", "unity", "unix", "unjs", "unrealengine", "unsplash", "unstructured", "upstage", "ur", "uv", "uwsgi", "v0", "v8", "vaadin", "vagrant", "vala", "vapor", "vault", "veevalidate", "vercel", "vertexai", "vertx", "vidu", "vim", "visualbasic", "visualstudio", "vite2", "vitejs", "vitess", "vitest", "vllm", "volcengine", "voyage", "vscode", "vscodium", "vsphere", "vuejs", "vuestorefront", "vuetify", "vulkan", "vyper", "waku", "web3js", "webassembly", "webflow", "webgpu", "weblate", "webpack", "webstorm", "wenxin", "windows11", "windows8", "windsurf", "wireguard", "wolfram", "woocommerce", "wordpress", "workersai", "xamarin", "xcode", "xd", "xinference", "xml", "xuanyuan", "yaml", "yarn", "yi", "yii", "yoga", "youtrack", "yuanbao", "yugabytedb", "yunohost", "zapier", "zeabur", "zed", "zend", "zhipu", "zig", "zod", "zola", "zsh", "zustand"
-]);
 
-export const getIconName = (tech: string) => {
-  const normalized = tech.toLowerCase().trim();
-  switch (normalized) {
-    case 'next.js':
-    case 'nextjs':
-      return 'nextjs';
-    case 'vue.js':
-    case 'vuejs':
-      return 'vuejs';
-    case 'three.js':
-    case 'threejs':
-      return 'threejs';
-    case 'node.js':
-    case 'nodejs':
-      return 'nodejs';
-    case 'tailwind css':
-    case 'tailwindcss':
-      return 'tailwindcss';
-    case 'postgressql':
-    case 'postgresql':
-    case 'postgres':
-      return 'postgresql';
-    case 'svelte':
-      return 'sveltejs';
-    case 'express':
-    case 'express.js':
-      return 'expressjs';
-    default:
-      return normalized.replace(/[^a-z0-9]/g, '');
-  }
-};
 
 // Icons
 import {
@@ -192,8 +159,35 @@ export default function ProjectShowcaseClient({ project }: { project: Project })
 
   const videoEmbedUrl = getEmbedUrl(project.demoVideoUrl);
 
+  // Generate JSON-LD structured data for rich search results
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: project.projectName || project.teamName,
+    description: project.tagline,
+    applicationCategory: 'Portfolio',
+    operatingSystem: 'Web',
+    author: {
+      '@type': 'Organization',
+      name: project.teamName,
+      description: project.hackathonName,
+    },
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    datePublished: project.hackathonDate,
+    keywords: [...project.techStack, project.hackathonName, project.achievement].join(', '),
+  };
+
   return (
-    <Box sx={{ pb: 10 }}>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <Box sx={{ pb: 10 }}>
       {/* 1. HERO SECTION */}
       <Box
         sx={{
@@ -602,5 +596,6 @@ export default function ProjectShowcaseClient({ project }: { project: Project })
         </Grid>
       </Container>
     </Box>
+    </>
   );
 }

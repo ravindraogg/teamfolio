@@ -1,6 +1,5 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 const QRCode = require('qrcode');
 const fs = require('fs');
 const path = require('path');
@@ -30,7 +29,6 @@ const seed = async () => {
     }
 
     // Create a Seed User
-    const passwordHash = await bcrypt.hash('password123', 10);
     const seedUser = await User.create({
       name: 'Alex Rivera',
       email: 'alex@teamfolio.com',
@@ -239,6 +237,7 @@ A central administration board allows dispatchers to monitor carbon savings acro
     for (const proj of projectsData) {
       // Slugify and make sure unique
       const baseSlug = proj.teamName.toLowerCase().replace(/\s+/g, '-').replace(/[^\w\-]+/g, '');
+      proj.projectSlug = baseSlug;
       proj.slug = baseSlug;
 
       // Generate local QR Code image pointing to team page

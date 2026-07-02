@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const Project = require('../models/Project');
 const User = require('../models/User');
 const { uploadToCloud } = require('../config/cloudinary');
+const { catchAsync } = require('../utils/catchAsync');
 
 // Helper to slugify text
 const slugify = (text) => {
@@ -111,10 +112,10 @@ const generateAndStoreQRCode = async (teamSlug, projectSlug) => {
 const memberValidationSchema = z.object({
   name: z.string().min(1, 'Member name is required'),
   role: z.string().min(1, 'Member role is required'),
-  portfolioUrl: z.string().optional().or(z.literal('')),
-  githubUrl: z.string().optional().or(z.literal('')),
-  linkedinUrl: z.string().optional().or(z.literal('')),
-  avatarUrl: z.string().optional().or(z.literal('')),
+  portfolioUrl: z.string().url('Invalid portfolio URL').optional().or(z.literal('')),
+  githubUrl: z.string().url('Invalid GitHub URL').optional().or(z.literal('')),
+  linkedinUrl: z.string().url('Invalid LinkedIn URL').optional().or(z.literal('')),
+  avatarUrl: z.string().url('Invalid avatar URL').optional().or(z.literal('')),
 });
 
 // Zod schema for project create/update validation
@@ -122,18 +123,18 @@ const projectValidationSchema = z.object({
   projectName: z.string().min(1, 'Project name is required'),
   teamName: z.string().min(1, 'Team name is required'),
   tagline: z.string().min(1, 'Tagline is required'),
-  teamPhotoUrl: z.string().optional().or(z.literal('')),
+  teamPhotoUrl: z.string().url('Invalid team photo URL').optional().or(z.literal('')),
   members: z.array(memberValidationSchema).default([]),
   hackathonName: z.string().min(1, 'Hackathon name is required'),
   hackathonDate: z.string().transform((str) => new Date(str)),
   achievement: z.enum(['Winner', 'Runner-up', 'Finalist', 'Top 10', 'Participant']),
   problemStatement: z.string().min(10, 'Problem statement is required (min 10 chars)'),
   solutionOverview: z.string().min(10, 'Solution overview is required (min 10 chars)'),
-  architectureImageUrls: z.array(z.string()).default([]),
-  demoVideoUrl: z.string().optional().or(z.literal('')),
-  screenshotUrls: z.array(z.string()).default([]),
-  githubRepoUrl: z.string().optional().or(z.literal('')),
-  presentationUrl: z.string().optional().or(z.literal('')),
+  architectureImageUrls: z.array(z.string().url('Invalid architecture image URL')).default([]),
+  demoVideoUrl: z.string().url('Invalid demo video URL').optional().or(z.literal('')),
+  screenshotUrls: z.array(z.string().url('Invalid screenshot URL')).default([]),
+  githubRepoUrl: z.string().url('Invalid GitHub repository URL').optional().or(z.literal('')),
+  presentationUrl: z.string().url('Invalid presentation URL').optional().or(z.literal('')),
   techStack: z.array(z.string()).min(1, 'Select at least one technology tag'),
   isPublished: z.boolean().default(false),
 });
@@ -141,61 +142,56 @@ const projectValidationSchema = z.object({
 // @desc    Get published projects (Explore page)
 // @route   GET /api/projects
 // @access  Public
-const getProjects = async (req, res) => {
-  try {
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = parseInt(req.query.limit, 10) || 6;
-    const skip = (page - 1) * limit;
+const getProjects = catchAsync(async (req, res) => {
+  const page = parseInt(req.query.page, 10) || 1;
+  const limit = parseInt(req.query.limit, 10) || 6;
+  const skip = (page - 1) * limit;
 
-    const query = { isPublished: true };
+  const query = { isPublished: true };
 
-    // Search query (teamName or hackathonName)
-    if (req.query.search) {
-      const searchRegex = new RegExp(req.query.search, 'i');
-      query.$or = [
-        { teamName: searchRegex },
-        { hackathonName: searchRegex },
-      ];
-    }
-
-    // Filter by tech stack (match all or any - we match all using $all if techStack is array)
-    if (req.query.techStack) {
-      const tags = Array.isArray(req.query.techStack)
-        ? req.query.techStack
-        : req.query.techStack.split(',').map((tag) => tag.trim());
-      if (tags.length > 0) {
-        query.techStack = { $all: tags };
-      }
-    }
-
-    // Filter by achievement
-    if (req.query.achievement) {
-      query.achievement = req.query.achievement;
-    }
-
-    const projects = await Project.find(query)
-      .populate('owner', 'name avatarUrl teamSlug')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    const total = await Project.countDocuments(query);
-
-    return res.json({
-      success: true,
-      projects,
-      pagination: {
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-        totalResults: total,
-      },
-    });
-  } catch (error) {
-    console.error('Fetch Projects Error:', error);
-    return res.status(500).json({ success: false, message: 'Server error fetching projects' });
+  // Search query (teamName or hackathonName)
+  if (req.query.search) {
+    const searchRegex = new RegExp(req.query.search, 'i');
+    query.$or = [
+      { teamName: searchRegex },
+      { hackathonName: searchRegex },
+    ];
   }
-};
+
+  // Filter by tech stack (match all or any - we match all using $all if techStack is array)
+  if (req.query.techStack) {
+    const tags = Array.isArray(req.query.techStack)
+      ? req.query.techStack
+      : req.query.techStack.split(',').map((tag) => tag.trim());
+    if (tags.length > 0) {
+      query.techStack = { $all: tags };
+    }
+  }
+
+  // Filter by achievement
+  if (req.query.achievement) {
+    query.achievement = req.query.achievement;
+  }
+
+  const projects = await Project.find(query)
+    .populate('owner', 'name avatarUrl teamSlug')
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
+
+  const total = await Project.countDocuments(query);
+
+  return res.json({
+    success: true,
+    projects,
+    pagination: {
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      totalResults: total,
+    },
+  });
+});
 
 // @desc    Get single project by slug (Public view page)
 // @route   GET /api/projects/slug/:slug
@@ -241,15 +237,29 @@ const getProjectBySlug = async (req, res) => {
 // @desc    Get user's own projects (Dashboard)
 // @route   GET /api/projects/my-projects
 // @access  Private
-const getMyProjects = async (req, res) => {
-  try {
-    const projects = await Project.find({ owner: req.user.id }).sort({ createdAt: -1 });
-    return res.json({ success: true, projects });
-  } catch (error) {
-    console.error('Fetch My Projects Error:', error);
-    return res.status(500).json({ success: false, message: 'Server error fetching dashboard' });
-  }
-};
+const getMyProjects = catchAsync(async (req, res) => {
+  const page = parseInt(req.query.page, 10) || 1;
+  const limit = Math.min(parseInt(req.query.limit, 10) || 50, 100);
+  const skip = (page - 1) * limit;
+
+  const projects = await Project.find({ owner: req.user.id })
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
+
+  const total = await Project.countDocuments({ owner: req.user.id });
+
+  return res.json({
+    success: true,
+    projects,
+    pagination: {
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      totalResults: total,
+    },
+  });
+});
 
 // @desc    Get user's single project by ID (Dashboard Editor)
 // @route   GET /api/projects/:id
