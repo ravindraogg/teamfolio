@@ -10,7 +10,13 @@ const {
   claimTeamSlug,
   updateProfile,
 } = require('../controllers/authController');
-const { authLimiter, loginLimiter } = require('../middleware/rateLimiter');
+const {
+  authLimiter,
+  loginLimiter,
+  tokenRefreshLimiter,
+  checkTeamLimiter,
+  profileUpdateLimiter,
+} = require('../middleware/rateLimiter');
 const { protect } = require('../middleware/auth');
 
 const router = express.Router();
@@ -20,7 +26,7 @@ router.post('/signup', authLimiter, signup);
 router.post('/login', loginLimiter, login);
 
 // Token endpoints
-router.post('/refresh', authLimiter, refresh);
+router.post('/refresh', tokenRefreshLimiter, refresh);
 router.post('/logout', logout);
 
 // GitHub OAuth endpoints
@@ -28,8 +34,8 @@ router.get('/github', githubAuthRedirect);
 router.get('/github/callback', githubAuthCallback);
 
 // Team & User Profile management
-router.get('/check-team/:slug', authLimiter, checkTeamSlug);
-router.put('/claim-team', protect, authLimiter, claimTeamSlug);
-router.put('/profile', protect, authLimiter, updateProfile);
+router.get('/check-team/:slug', checkTeamLimiter, checkTeamSlug);
+router.put('/claim-team', protect, profileUpdateLimiter, claimTeamSlug);
+router.put('/profile', protect, profileUpdateLimiter, updateProfile);
 
 module.exports = router;

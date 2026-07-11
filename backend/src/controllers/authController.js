@@ -305,7 +305,8 @@ const githubAuthCallback = async (req, res) => {
 const checkTeamSlug = async (req, res) => {
   try {
     const { validateSlug } = require('../utils/validation');
-    const normalizedSlug = slug.trim().toLowerCase();
+    const { slug } = req.params;
+    const normalizedSlug = (slug || '').trim().toLowerCase();
 
     const validation = validateSlug(normalizedSlug);
     if (!validation.valid) {

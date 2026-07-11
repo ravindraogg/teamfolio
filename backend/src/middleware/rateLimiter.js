@@ -24,4 +24,46 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-module.exports = { authLimiter, loginLimiter };
+// Limiter for token refresh (automated client requests)
+const tokenRefreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100, // Allow more requests for token refresh
+  message: {
+    success: false,
+    message: 'Too many token refresh attempts. Please try again later.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Limiter for check-team (called on keystrokes)
+const checkTeamLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 150, // High limit to accommodate typing/keystrokes
+  message: {
+    success: false,
+    message: 'Too many team name checks. Please try again after 15 minutes.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Limiter for profile updates & claiming team
+const profileUpdateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 50, // Allow up to 50 updates per 15 minutes
+  message: {
+    success: false,
+    message: 'Too many profile update attempts. Please try again after 15 minutes.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+module.exports = {
+  authLimiter,
+  loginLimiter,
+  tokenRefreshLimiter,
+  checkTeamLimiter,
+  profileUpdateLimiter,
+};
